@@ -65,8 +65,10 @@ APIGuard는 보안 스캐너나 단순 상태 체크 앱이 아닙니다. 외부
 - **Recharts** — 응답 시간·업타임 시각화
 - **Framer Motion** — 페이지 전환, 마이크로 인터랙션
 - **Axios** — 인터셉터 기반 JWT 자동 갱신
+- **STOMP.js + SockJS** — WebSocket 실시간 헬스체크/Incident 스트림
 - **next-intl** — 한/영 다국어
 - **next-themes** — 다크모드
+- **Playwright** — E2E 테스트 (mock API 지원 포함)
 - **pnpm** workspace
 
 ---
@@ -84,6 +86,10 @@ JWT Access/Refresh Token 기반. Axios 인터셉터에서 401 응답 시 자동�
 ### Reliability Check
 
 프로젝트 안에 엔드포인트를 등록하면 백엔드가 주기적으로 헬스체크를 수행합니다. HTTP 메서드·헤더·바디·기대 상태 코드를 커스터마이징할 수 있고, 점검 결과는 Recharts로 시각화됩니다.
+
+### 실시간 스트리밍
+
+대시보드/엔드포인트 상세/공개 상태 페이지는 STOMP+SockJS WebSocket으로 백엔드의 체크 결과를 구독합니다. `use-stomp`/`use-health-check-stream` 훅이 JWT 기반 연결과 워크스페이스 토픽 구독을 캡슐화하고, 새 체크 결과가 도착하면 차트/리스트가 즉시 갱신됩니다.
 
 ### Incident
 
@@ -103,7 +109,7 @@ OpenAPI JSON URL을 등록하고 스펙 검사를 실행하면 snapshot과 diff 
 
 ### 결제
 
-토스페이먼츠 연동. Free/Pro 두 가지 플랜을 제공하며, 플랜에 따라 엔드포인트 수·점검 주기·멤버 수 등이 제한됩니다. Pro 구독은 결제 화면에서 해지할 수 있고, 해지 시 Free 플랜 제한으로 전환됩니다.
+토스페이먼츠 v2 결제창 연동. Free/Pro 두 가지 플랜을 제공하며, 플랜에 따라 엔드포인트 수·점검 주기·멤버 수 등이 제한됩니다. 결제 준비 단계에서 백엔드가 발급한 `customerKey`를 사용해 Toss v2 결제창을 호출하고, 결제 승인 콜백은 멱등하게 처리됩니다. Pro 구독은 결제 화면에서 해지할 수 있고, 해지 시 Free 플랜 제한으로 전환됩니다. 결제 이력은 별도 화면에서 확인할 수 있습니다.
 
 |                     | Free |  Pro   |
 | ------------------- | :--: | :----: |
@@ -111,6 +117,14 @@ OpenAPI JSON URL을 등록하고 스펙 검사를 실행하면 snapshot과 diff 
 | 최소 점검 주기      | 5분  |  1분   |
 | 멤버                |  1   | 무제한 |
 | 데이터 보관         | 7일  |  90일  |
+
+### 워크스페이스 관리
+
+설정 화면에서 워크스페이스 이름/슬러그 변경 및 삭제가 가능하며, 권한 가드에 따라 Owner만 위험한 액션을 수행할 수 있습니다. 멤버 초대/역할 변경/제거는 어드민 화면에서 처리합니다.
+
+### 시스템 어드민 콘솔
+
+`ADMIN` 권한 사용자는 사이드바 토글로 시스템 관리 모드에 진입해 회원 관리·공지사항 관리 화면을 사용할 수 있고, 일반 사용자에게는 대시보드에 최근 공지사항이 노출됩니다.
 
 ### i18n & 테마
 
@@ -161,18 +175,21 @@ src/
 Browser
   └─ Next.js 16 App Router (Node 24, Webpack production build)
        ├─ Auth Context (JWT 관리)
+       ├─ Workspace Context (현재 워크스페이스/역할)
        ├─ Pages & Components
        ├─ i18n (next-intl, ko/en)
        ├─ Pretendard self-hosted font
-       └─ Axios Client (인터셉터, 자동 토큰 갱신)
+       ├─ Axios Client (인터셉터, 자동 토큰 갱신)
+       └─ STOMP+SockJS Client (실시간 헬스체크 스트림)
               │
-              ▼  Next.js Rewrite (/api/* → Backend)
+              ▼  Next.js Rewrite (/api/* → Backend, /ws* → Backend WebSocket)
        Spring Boot Backend
        ├─ Auth     ├─ Workspace & RBAC
        ├─ Health Check (스케줄러) & Incident
+       ├─ WebSocket Broadcast (STOMP, JWT 인증)
        ├─ OpenAPI Snapshot/Diff
        ├─ Alert Delivery & Status Page
-       └─ Payment (토스페이먼츠)
+       └─ Payment (토스페이먼츠 v2)
 ```
 
 ---
@@ -191,6 +208,15 @@ pnpm exec playwright test
 - pnpm은 `packageManager` 기준 `11.1.3`을 사용합니다.
 - Next.js 16의 Node 24 + Turbopack production build가 로컬/서버에서 멈추는 현상이 있어, 기본 `pnpm build`는 `next build --webpack`으로 고정했습니다. Turbopack 검증이 필요할 때만 `pnpm build:turbo`를 사용합니다.
 - Pretendard는 `public/fonts/PretendardVariable.woff2`에서 self-hosting하므로 빌드 중 Google Fonts/CDN 네트워크 요청이 필요하지 않습니다.
+
+### E2E 테스트
+
+Playwright로 핵심 사용자 플로우를 자동 검증합니다. `tests/e2e/support/mock-api.ts`가 백엔드 응답을 모킹해주므로, 백엔드를 띄우지 않은 채로 결제·설정·인증 같은 시나리오를 단독 실행할 수 있습니다.
+
+```bash
+pnpm exec playwright install
+pnpm exec playwright test
+```
 
 ## Deployment
 
