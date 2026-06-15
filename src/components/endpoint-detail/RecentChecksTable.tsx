@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { HealthCheckResult } from '@/types/api';
 import { useDarkMode } from '@/hooks/use-dark-mode';
 import { useTranslations } from 'next-intl';
@@ -68,55 +69,83 @@ export function RecentChecksTable({ checks }: RecentChecksTableProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {checks.map((check) => (
-                    <tr
-                      key={check.id}
-                      className={`border-b ${
-                        isDarkMode
-                          ? 'border-gray-800 hover:bg-gray-800/50'
-                          : 'hover:bg-gray-50'
-                      }`}
-                    >
-                      <td
-                        className={`px-4 py-3 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-900'}`}
+                  {checks.map((check) => {
+                    const isSuccess = check.status === 'SUCCESS';
+                    const is2xx =
+                      check.statusCode != null &&
+                      check.statusCode >= 200 &&
+                      check.statusCode < 300;
+                    const resultBadge = (
+                      <Badge
+                        variant={isSuccess ? 'outline' : 'destructive'}
+                        className={
+                          isDarkMode && isSuccess
+                            ? 'border-green-500/50 text-green-400'
+                            : ''
+                        }
                       >
-                        {new Date(check.checkedAt).toLocaleString()}
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge
-                          variant={
-                            check.statusCode >= 200 && check.statusCode < 300
-                              ? 'outline'
-                              : 'destructive'
-                          }
-                          className={
-                            isDarkMode && check.statusCode >= 200 && check.statusCode < 300
-                              ? 'border-green-500/50 text-green-400'
-                              : ''
-                          }
-                        >
-                          {check.statusCode}
-                        </Badge>
-                      </td>
-                      <td
-                        className={`px-4 py-3 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-900'}`}
+                        {check.status}
+                      </Badge>
+                    );
+
+                    return (
+                      <tr
+                        key={check.id}
+                        className={`border-b ${
+                          isDarkMode
+                            ? 'border-gray-800 hover:bg-gray-800/50'
+                            : 'hover:bg-gray-50'
+                        }`}
                       >
-                        {check.responseTimeMs}ms
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge
-                          variant={check.status === 'SUCCESS' ? 'outline' : 'destructive'}
-                          className={
-                            isDarkMode && check.status === 'SUCCESS'
-                              ? 'border-green-500/50 text-green-400'
-                              : ''
-                          }
+                        <td
+                          className={`px-4 py-3 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-900'}`}
                         >
-                          {check.status}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
+                          {new Date(check.checkedAt).toLocaleString()}
+                        </td>
+                        <td className="px-4 py-3">
+                          {check.statusCode == null ? (
+                            <span
+                              className={isDarkMode ? 'text-gray-500' : 'text-gray-400'}
+                            >
+                              —
+                            </span>
+                          ) : (
+                            <Badge
+                              variant={is2xx ? 'outline' : 'destructive'}
+                              className={
+                                isDarkMode && is2xx
+                                  ? 'border-green-500/50 text-green-400'
+                                  : ''
+                              }
+                            >
+                              {check.statusCode}
+                            </Badge>
+                          )}
+                        </td>
+                        <td
+                          className={`px-4 py-3 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-900'}`}
+                        >
+                          {check.responseTimeMs == null
+                            ? '—'
+                            : `${check.responseTimeMs}ms`}
+                        </td>
+                        <td className="px-4 py-3">
+                          {check.errorMessage ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="cursor-help">{resultBadge}</span>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs break-words">
+                                {check.errorMessage}
+                              </TooltipContent>
+                            </Tooltip>
+                          ) : (
+                            resultBadge
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

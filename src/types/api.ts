@@ -174,8 +174,8 @@ export interface HealthCheckResult {
   id: number;
   endpointId: number;
   status: CheckStatus;
-  statusCode: number;
-  responseTimeMs: number;
+  statusCode: number | null;
+  responseTimeMs: number | null;
   errorMessage: string | null;
   checkedAt: string;
 }
