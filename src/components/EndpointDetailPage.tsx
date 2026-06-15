@@ -101,13 +101,13 @@ export function EndpointDetailPage() {
       const result = await healthChecksApi.testEndpoint(endpointId);
       if (result.status === 'SUCCESS') {
         toast.success(t('toasts.checkSucceeded', {
-          statusCode: result.statusCode,
-          responseTimeMs: result.responseTimeMs,
+          statusCode: result.statusCode ?? 0,
+          responseTimeMs: result.responseTimeMs ?? 0,
         }));
       } else {
         toast.error(t('toasts.checkFailed', {
           status: result.status,
-          detail: result.errorMessage || result.statusCode,
+          detail: result.errorMessage || result.statusCode || '-',
         }));
       }
       // Refresh data
