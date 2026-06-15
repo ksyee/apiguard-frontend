@@ -79,6 +79,10 @@ export function RecentChecksTable({ checks }: RecentChecksTableProps) {
                       check.statusCode < 300;
                     const hasDetail = Boolean(check.errorMessage);
                     const isExpanded = expandedId === check.id;
+                    const detailLabel =
+                      check.status === 'ERROR' || check.status === 'TIMEOUT'
+                        ? t('recentChecks.detail.errorMessage')
+                        : t('recentChecks.detail.responseMessage');
 
                     return (
                       <Fragment key={check.id}>
@@ -166,7 +170,7 @@ export function RecentChecksTable({ checks }: RecentChecksTableProps) {
                                 <span
                                   className={`font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}
                                 >
-                                  {t('recentChecks.detail.errorMessage')}
+                                  {detailLabel}
                                 </span>
                                 <p
                                   className={`mt-1 break-all font-mono text-xs ${isDarkMode ? 'text-red-300' : 'text-red-600'}`}

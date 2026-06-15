@@ -442,6 +442,7 @@
       },
       "detail": {
         "errorMessage": "Error message",
+        "responseMessage": "Response body",
         "noDetail": "No additional details."
       }
     },
