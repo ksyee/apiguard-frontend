@@ -439,6 +439,10 @@
         "statusCode": "상태 코드",
         "responseTime": "응답 시간",
         "result": "결과"
+      },
+      "detail": {
+        "errorMessage": "에러 메시지",
+        "noDetail": "추가 상세 정보가 없습니다."
       }
     },
     "errors": {

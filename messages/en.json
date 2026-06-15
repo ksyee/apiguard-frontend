@@ -439,6 +439,10 @@
         "statusCode": "Status Code",
         "responseTime": "Response Time",
         "result": "Result"
+      },
+      "detail": {
+        "errorMessage": "Error message",
+        "noDetail": "No additional details."
       }
     },
     "errors": {
